@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expenses</title>
+<style>
+:root{--bg:#fafafa;--card:#fff;--fg:#1a1a1a;--mute:#888;--line:#eee;--acc:#2f6fed}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#1b1b1b;--fg:#eee;--mute:#888;--line:#2a2a2a;--acc:#6b9bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px)}
+main{max-width:480px;margin:0 auto}
+h1{font-size:14px;font-weight:500;color:var(--mute);margin:24px 0 4px;text-transform:uppercase;letter-spacing:.08em}
+#total{font-size:44px;font-weight:600;margin:0 0 20px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+#amt{flex:1 1 90px;min-width:0}#note{flex:2 1 140px;min-width:0}#cat{flex:1 1 100px}
+button{background:var(--acc);color:#fff;border:0;font-weight:600;flex:1 1 100%}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0}
+li small{display:block;color:var(--mute);font-size:12px}
+li b{font-weight:600}
+li span{background:none;border:0;color:var(--mute);font-size:20px;padding:0 6px;cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:32px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>This month</h1>
+  <p id="total">0.00</p>
+  <form id="f">
+    <input id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Amount" required>
+    <select id="cat">
+      <option>Food</option><option>Transport</option><option>Bills</option>
+      <option>Fun</option><option>Other</option>
+    </select>
+    <input id="note" type="text" placeholder="Note (optional)">
+    <button type="submit">Add</button>
+  </form>
+  <ul id="list"></ul>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "expenses";
+let items = [];
+try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function render() {
+  const m = new Date().toISOString().slice(0, 7);
+  const sum = items.filter(i => i.d.slice(0, 7) === m).reduce((a, i) => a + i.a, 0);
+  $("total").textContent = sum.toFixed(2);
+  $("list").innerHTML = items.length
+    ? items.map(i => `<li><div>${esc(i.n || i.c)}<small>${i.c} · ${i.d}</small></div><b>${i.a.toFixed(2)}</b><span data-id="${i.id}" aria-label="Delete">×</span></li>`).join("")
+    : '<li class="empty">No expenses yet</li>';
+}
+
+$("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const a = parseFloat($("amt").value);
+  if (!(a > 0)) return;
+  items.unshift({ id: Date.now(), a, c: $("cat").value, n: $("note").value.trim(), d: new Date().toISOString().slice(0, 10) });
+  save(); $("amt").value = ""; $("note").value = ""; render();
+});
+
+$("list").addEventListener("click", e => {
+  const id = e.target.dataset.id;
+  if (id) { items = items.filter(i => String(i.id) !== id); save(); render(); }
+});
+
+render();
+</script>
+</body>
+</html>
